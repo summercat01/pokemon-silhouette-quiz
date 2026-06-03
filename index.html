@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>누구일까요? - 포켓몬 실루엣 퀴즈</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 500px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  /* 시작 화면 */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .title {
+    font-size: 2.2rem;
+    font-weight: 900;
+    margin-bottom: 8px;
+    text-shadow: 0 0 20px rgba(255,255,255,0.3);
+  }
+
+  .subtitle {
+    font-size: 1rem;
+    color: #8899aa;
+    margin-bottom: 40px;
+  }
+
+  .btn {
+    display: inline-block;
+    padding: 14px 40px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-family: inherit;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #fff;
+  }
+
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #e94560, #c23152);
+    box-shadow: 0 4px 15px rgba(233,69,96,0.4);
+  }
+
+  .btn-primary:hover {
+    box-shadow: 0 6px 20px rgba(233,69,96,0.6);
+  }
+
+  .btn-secondary {
+    background: linear-gradient(135deg, #533483, #0b8793);
+    box-shadow: 0 4px 15px rgba(11,135,147,0.4);
+  }
+
+  /* 난이도 선택 */
+  .difficulty-options {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+  }
+
+  .diff-btn {
+    padding: 10px 24px;
+    border-radius: 25px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.05);
+    color: #ccc;
+    font-size: 0.95rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .diff-btn:hover, .diff-btn.selected {
+    border-color: #e94560;
+    color: #fff;
+    background: rgba(233,69,96,0.15);
+  }
+
+  /* 세대 선택 */
+  .gen-options {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+  }
+
+  .gen-btn {
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+    color: #aaa;
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .gen-btn:hover, .gen-btn.selected {
+    border-color: #0b8793;
+    color: #fff;
+    background: rgba(11,135,147,0.15);
+  }
+
+  /* 게임 화면 */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 0 10px;
+  }
+
+  .score-display, .round-display {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #8899aa;
+  }
+
+  .score-display span, .round-display span {
+    color: #e94560;
+  }
+
+  .pokemon-frame {
+    width: 200px;
+    height: 200px;
+    margin: 0 auto 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .pokemon-frame img {
+    width: 160px;
+    height: 160px;
+    image-rendering: pixelated;
+  }
+
+  .pokemon-frame img.silhouette {
+    filter: brightness(0);
+  }
+
+  .pokemon-frame img.revealed {
+    filter: none;
+    animation: popIn 0.5s ease;
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(1.3); }
+    50% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+
+  .question-text {
+    font-size: 1.4rem;
+    font-weight: 900;
+    margin-bottom: 24px;
+    color: #ffd700;
+    text-shadow: 0 0 10px rgba(255,215,0,0.3);
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .choice-btn {
+    padding: 14px 10px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    border-color: rgba(255,255,255,0.4);
+    background: rgba(255,255,255,0.1);
+    transform: translateY(-1px);
+  }
+
+  .choice-btn:disabled { cursor: default; }
+
+  .choice-btn.correct {
+    border-color: #00d474;
+    background: rgba(0,212,116,0.2);
+    color: #00d474;
+    animation: pulse 0.3s ease;
+  }
+
+  .choice-btn.wrong {
+    border-color: #e94560;
+    background: rgba(233,69,96,0.15);
+    color: #e94560;
+    opacity: 0.7;
+  }
+
+  .choice-btn.dim {
+    opacity: 0.4;
+  }
+
+  @keyframes pulse {
+    50% { transform: scale(1.03); }
+  }
+
+  .feedback {
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .feedback-text {
+    font-size: 1.1rem;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .feedback-text.show { opacity: 1; }
+
+  .feedback-text.correct-text { color: #00d474; }
+  .feedback-text.wrong-text { color: #e94560; }
+
+  .next-btn {
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+
+  .next-btn.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* 결과 화면 */
+  .result-score {
+    font-size: 4rem;
+    font-weight: 900;
+    margin: 20px 0;
+    background: linear-gradient(135deg, #ffd700, #e94560);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .result-message {
+    font-size: 1.2rem;
+    color: #8899aa;
+    margin-bottom: 30px;
+  }
+
+  .result-detail {
+    font-size: 0.95rem;
+    color: #667788;
+    margin-bottom: 30px;
+  }
+
+  /* 타이머 바 */
+  .timer-bar-container {
+    width: 100%;
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .timer-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #00d474, #ffd700, #e94560);
+    border-radius: 3px;
+    transition: width 0.1s linear;
+    width: 100%;
+  }
+
+  /* 힌트 */
+  .hint-area {
+    min-height: 28px;
+    margin-bottom: 6px;
+  }
+
+  .hint-text {
+    font-size: 0.85rem;
+    color: #aab;
+    font-style: italic;
+  }
+
+  .hint-btn {
+    padding: 6px 16px;
+    border-radius: 15px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+    color: #8899aa;
+    font-size: 0.8rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .hint-btn:hover { color: #ffd700; border-color: #ffd700; }
+  .hint-btn:disabled { opacity: 0.3; cursor: default; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 시작 화면 -->
+  <div id="start-screen" class="screen active">
+    <div class="title">누구일까요?</div>
+    <div class="subtitle">포켓몬 실루엣 퀴즈</div>
+
+    <div style="margin-bottom: 20px; color: #8899aa; font-size: 0.9rem;">세대 선택</div>
+    <div class="gen-options">
+      <button class="gen-btn selected" data-gen="all">전체</button>
+      <button class="gen-btn" data-gen="1">1세대</button>
+      <button class="gen-btn" data-gen="2">2세대</button>
+      <button class="gen-btn" data-gen="3">3세대</button>
+      <button class="gen-btn" data-gen="4">4세대</button>
+    </div>
+
+    <div style="margin-bottom: 20px; color: #8899aa; font-size: 0.9rem;">난이도</div>
+    <div class="difficulty-options">
+      <button class="diff-btn selected" data-diff="easy">쉬움</button>
+      <button class="diff-btn" data-diff="normal">보통</button>
+      <button class="diff-btn" data-diff="hard">어려움</button>
+    </div>
+
+    <button class="btn btn-primary" onclick="startGame()">게임 시작!</button>
+  </div>
+
+  <!-- 게임 화면 -->
+  <div id="game-screen" class="screen">
+    <div class="header">
+      <div class="round-display">라운드 <span id="round-num">1</span>/10</div>
+      <div class="score-display">점수 <span id="score">0</span></div>
+    </div>
+
+    <div class="timer-bar-container">
+      <div class="timer-bar" id="timer-bar"></div>
+    </div>
+
+    <div class="pokemon-frame">
+      <img id="pokemon-img" class="silhouette" src="" alt="포켓몬">
+    </div>
+
+    <div class="hint-area" id="hint-area"></div>
+
+    <div class="question-text">이 포켓몬은 누구일까요?</div>
+
+    <div class="choices" id="choices"></div>
+
+    <div class="feedback" id="feedback">
+      <span class="feedback-text" id="feedback-text"></span>
+    </div>
+
+    <button class="btn btn-secondary next-btn" id="next-btn" onclick="nextRound()">다음</button>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div id="result-screen" class="screen">
+    <div class="title">게임 종료!</div>
+    <div class="result-score" id="result-score">0/10</div>
+    <div class="result-message" id="result-message"></div>
+    <div class="result-detail" id="result-detail"></div>
+    <button class="btn btn-primary" onclick="goToStart()">다시 하기</button>
+  </div>
+
+</div>
+
+<script>
+// ===== 포켓몬 데이터 =====
+const POKEMON_DATA = [
+  null, // index 0 unused
+  ["001_bulbasaur.png","이상해씨"],["002_ivysaur.png","이상해풀"],["003_venusaur.png","이상해꽃"],
+  ["004_charmander.png","파이리"],["005_charmeleon.png","리자드"],["006_charizard.png","리자몽"],
+  ["007_squirtle.png","꼬부기"],["008_wartortle.png","어니부기"],["009_blastoise.png","거북왕"],
+  ["010_caterpie.png","캐터피"],["011_metapod.png","단데기"],["012_butterfree.png","버터플"],
+  ["013_weedle.png","뿔충이"],["014_kakuna.png","딱충이"],["015_beedrill.png","독침붕"],
+  ["016_pidgey.png","구구"],["017_pidgeotto.png","피죤"],["018_pidgeot.png","피죤투"],
+  ["019_rattata.png","꼬렛"],["020_raticate.png","레트라"],
+  ["021_spearow.png","깨비참"],["022_fearow.png","깨비드릴조"],
+  ["023_ekans.png","아보"],["024_arbok.png","아보크"],
+  ["025_pikachu.png","피카츄"],["026_raichu.png","라이츄"],
+  ["027_sandshrew.png","모래두지"],["028_sandslash.png","고지"],
+  ["029_nidoran-f.png","니드런♀"],["030_nidorina.png","니드리나"],["031_nidoqueen.png","니드퀸"],
+  ["032_nidoran-m.png","니드런♂"],["033_nidorino.png","니드리노"],["034_nidoking.png","니드킹"],
+  ["035_clefairy.png","삐삐"],["036_clefable.png","픽시"],
+  ["037_vulpix.png","식스테일"],["038_ninetales.png","나인테일"],
+  ["039_jigglypuff.png","푸린"],["040_wigglytuff.png","푸크린"],
+  ["041_zubat.png","주뱃"],["042_golbat.png","골뱃"],
+  ["043_oddish.png","뚜벅쵸"],["044_gloom.png","냄새꼬"],["045_vileplume.png","라플레시아"],
+  ["046_paras.png","파라스"],["047_parasect.png","파라섹트"],
+  ["048_venonat.png","콘팡"],["049_venomoth.png","도나리"],
+  ["050_diglett.png","디그다"],["051_dugtrio.png","닥트리오"],
+  ["052_meowth.png","나옹"],["053_persian.png","페르시온"],
+  ["054_psyduck.png","고라파덕"],["055_golduck.png","골덕"],
+  ["056_mankey.png","망키"],["057_primeape.png","성원숭"],
+  ["058_growlithe.png","가디"],["059_arcanine.png","윈디"],
+  ["060_poliwag.png","발챙이"],["061_poliwhirl.png","슈륙챙이"],["062_poliwrath.png","강챙이"],
+  ["063_abra.png","캐이시"],["064_kadabra.png","윤겔라"],["065_alakazam.png","후딘"],
+  ["066_machop.png","알통몬"],["067_machoke.png","근육몬"],["068_machamp.png","괴력몬"],
+  ["069_bellsprout.png","모다피"],["070_weepinbell.png","우츠동"],["071_victreebel.png","우츠보트"],
+  ["072_tentacool.png","왕눈해"],["073_tentacruel.png","독파리"],
+  ["074_geodude.png","꼬마돌"],["075_graveler.png","데구리"],["076_golem.png","딱구리"],
+  ["077_ponyta.png","포니타"],["078_rapidash.png","날쌩마"],
+  ["079_slowpoke.png","야돈"],["080_slowbro.png","야도란"],
+  ["081_magnemite.png","코일"],["082_magneton.png","레어코일"],
+  ["083_farfetchd.png","파오리"],
+  ["084_doduo.png","두두"],["085_dodrio.png","두트리오"],
+  ["086_seel.png","쥬쥬"],["087_dewgong.png","쥬레곤"],
+  ["088_grimer.png","질퍽이"],["089_muk.png","질뻐기"],
+  ["090_shellder.png","셀러"],["091_cloyster.png","파르셀"],
+  ["092_gastly.png","고오스"],["093_haunter.png","고우스트"],["094_gengar.png","팬텀"],
+  ["095_onix.png","롱스톤"],
+  ["096_drowzee.png","슬리프"],["097_hypno.png","슬리퍼"],
+  ["098_krabby.png","크랩"],["099_kingler.png","킹크랩"],
+  ["100_voltorb.png","찌리리공"],["101_electrode.png","붐볼"],
+  ["102_exeggcute.png","아라리"],["103_exeggutor.png","나시"],
+  ["104_cubone.png","탕구리"],["105_marowak.png","텅구리"],
+  ["106_hitmonlee.png","시라소몬"],["107_hitmonchan.png","홍수몬"],
+  ["108_lickitung.png","내루미"],
+  ["109_koffing.png","또가스"],["110_weezing.png","또도가스"],
+  ["111_rhyhorn.png","뿔카노"],["112_rhydon.png","코뿌리"],
+  ["113_chansey.png","럭키"],
+  ["114_tangela.png","덩쿠리"],
+  ["115_kangaskhan.png","캥카"],
+  ["116_horsea.png","쏘드라"],["117_seadra.png","시드라"],
+  ["118_goldeen.png","콘치"],["119_seaking.png","왕콘치"],
+  ["120_staryu.png","별가사리"],["121_starmie.png","아쿠스타"],
+  ["122_mr-mime.png","마임맨"],
+  ["123_scyther.png","스라크"],
+  ["124_jynx.png","루주라"],
+  ["125_electabuzz.png","에레브"],["126_magmar.png","마그마"],
+  ["127_pinsir.png","쁘사이저"],
+  ["128_tauros.png","켄타로스"],
+  ["129_magikarp.png","잉어킹"],["130_gyarados.png","갸라도스"],
+  ["131_lapras.png","라프라스"],
+  ["132_ditto.png","메타몽"],
+  ["133_eevee.png","이브이"],["134_vaporeon.png","샤미드"],["135_jolteon.png","쥬피썬더"],["136_flareon.png","부스터"],
+  ["137_porygon.png","폴리곤"],
+  ["138_omanyte.png","암나이트"],["139_omastar.png","암스타"],
+  ["140_kabuto.png","투구"],["141_kabutops.png","투구푸스"],
+  ["142_aerodactyl.png","프테라"],
+  ["143_snorlax.png","잠만보"],
+  ["144_articuno.png","프리져"],["145_zapdos.png","썬더"],["146_moltres.png","파이어"],
+  ["147_dratini.png","미뇽"],["148_dragonair.png","신뇽"],["149_dragonite.png","망나뇽"],
+  ["150_mewtwo.png","뮤츠"],["151_mew.png","뮤"],
+  // --- 2세대 ---
+  ["152_chikorita.png","치코리타"],["153_bayleef.png","베이리프"],["154_meganium.png","메가니움"],
+  ["155_cyndaquil.png","브케인"],["156_quilava.png","마그케인"],["157_typhlosion.png","블레이범"],
+  ["158_totodile.png","리아코"],["159_croconaw.png","엘리게이"],["160_feraligatr.png","장크로다일"],
+  ["161_sentret.png","꼬리선"],["162_furret.png","다꼬리"],
+  ["163_hoothoot.png","부우부"],["164_noctowl.png","야부엉"],
+  ["165_ledyba.png","레디바"],["166_ledian.png","레디안"],
+  ["167_spinarak.png","페이검"],["168_ariados.png","아리아도스"],
+  ["169_crobat.png","크로뱃"],
+  ["170_chinchou.png","초라기"],["171_lanturn.png","랜턴"],
+  ["172_pichu.png","피츄"],
+  ["173_cleffa.png","삐"],["174_igglybuff.png","푸푸린"],
+  ["175_togepi.png","토게피"],["176_togetic.png","토게틱"],
+  ["177_natu.png","네이티"],["178_xatu.png","네이티오"],
+  ["179_mareep.png","메리프"],["180_flaaffy.png","보송송"],["181_ampharos.png","전룡"],
+  ["182_bellossom.png","아르코"],
+  ["183_marill.png","마릴"],["184_azumarill.png","마릴리"],
+  ["185_sudowoodo.png","꼬지모"],
+  ["186_politoed.png","왕구리"],
+  ["187_hoppip.png","통통코"],["188_skiploom.png","두코"],["189_jumpluff.png","솜솜코"],
+  ["190_aipom.png","에이팜"],
+  ["191_sunkern.png","해너츠"],["192_sunflora.png","해루미"],
+  ["193_yanma.png","왕자리"],
+  ["194_wooper.png","우파"],["195_quagsire.png","누오"],
+  ["196_espeon.png","에브이"],["197_umbreon.png","블래키"],
+  ["198_murkrow.png","니로우"],
+  ["199_slowking.png","야도킹"],
+  ["200_misdreavus.png","무우마"],
+  ["201_unown.png","안농"],
+  ["202_wobbuffet.png","마자용"],
+  ["203_girafarig.png","키링키"],
+  ["204_pineco.png","피콘"],["205_forretress.png","쏘콘"],
+  ["206_dunsparce.png","노고치"],
+  ["207_gligar.png","글라이거"],
+  ["208_steelix.png","강철톤"],
+  ["209_snubbull.png","블루"],["210_granbull.png","그랑블루"],
+  ["211_qwilfish.png","침바루"],
+  ["212_scizor.png","핫삼"],
+  ["213_shuckle.png","단단지"],
+  ["214_heracross.png","헤라크로스"],
+  ["215_sneasel.png","포푸니"],
+  ["216_teddiursa.png","깜지곰"],["217_ursaring.png","링곰"],
+  ["218_slugma.png","마그마그"],["219_magcargo.png","마그카르고"],
+  ["220_swinub.png","꾸꾸리"],["221_piloswine.png","메꾸리"],
+  ["222_corsola.png","코산호"],
+  ["223_remoraid.png","총어"],["224_octillery.png","대포무노"],
+  ["225_delibird.png","딜리버드"],
+  ["226_mantine.png","만타인"],
+  ["227_skarmory.png","무장조"],
+  ["228_houndour.png","델빌"],["229_houndoom.png","헬가"],
+  ["230_kingdra.png","킹드라"],
+  ["231_phanpy.png","코코리"],["232_donphan.png","코리갑"],
+  ["233_porygon2.png","폴리곤2"],
+  ["234_stantler.png","노라키"],
+  ["235_smeargle.png","루브도"],
+  ["236_tyrogue.png","배루키"],["237_hitmontop.png","카포에라"],
+  ["238_smoochum.png","뽀뽀라"],
+  ["239_elekid.png","에레키드"],["240_magby.png","마그비"],
+  ["241_miltank.png","밀탱크"],
+  ["242_blissey.png","해피너스"],
+  ["243_raikou.png","라이코"],["244_entei.png","앤테이"],["245_suicune.png","스이쿤"],
+  ["246_larvitar.png","애버라스"],["247_pupitar.png","데기라스"],["248_tyranitar.png","마기라스"],
+  ["249_lugia.png","루기아"],["250_ho-oh.png","호오"],["251_celebi.png","세레비"],
+  // --- 3세대 ---
+  ["252_treecko.png","나무지기"],["253_grovyle.png","나무돌이"],["254_sceptile.png","나무킹"],
+  ["255_torchic.png","아차모"],["256_combusken.png","영치코"],["257_blaziken.png","번치코"],
+  ["258_mudkip.png","물짱이"],["259_marshtomp.png","늪짱이"],["260_swampert.png","대짱이"],
+  ["261_poochyena.png","포챠나"],["262_mightyena.png","그라에나"],
+  ["263_zigzagoon.png","지그제구리"],["264_linoone.png","직구리"],
+  ["265_wurmple.png","개무소"],["266_silcoon.png","실쿤"],["267_beautifly.png","뷰티플라이"],
+  ["268_cascoon.png","카스쿤"],["269_dustox.png","독케일"],
+  ["270_lotad.png","연꽃몬"],["271_lombre.png","로토스"],["272_ludicolo.png","루디콜로"],
+  ["273_seedot.png","도토링"],["274_nuzleaf.png","잎새코"],["275_shiftry.png","다탱구"],
+  ["276_taillow.png","테일로"],["277_swellow.png","스왈로"],
+  ["278_wingull.png","갈모매"],["279_pelipper.png","패리퍼"],
+  ["280_ralts.png","랄토스"],["281_kirlia.png","킬리아"],["282_gardevoir.png","가디안"],
+  ["283_surskit.png","비구술"],["284_masquerain.png","비나방"],
+  ["285_shroomish.png","버섯꼬"],["286_breloom.png","버섯모"],
+  ["287_slakoth.png","게을로"],["288_vigoroth.png","발바로"],["289_slaking.png","게을킹"],
+  ["290_nincada.png","토중몬"],["291_ninjask.png","아이스크"],["292_shedinja.png","껍질몬"],
+  ["293_whismur.png","소곤룡"],["294_loudred.png","노공룡"],["295_exploud.png","폭음룡"],
+  ["296_makuhita.png","마크탕"],["297_hariyama.png","하리뭉"],
+  ["298_azurill.png","루리리"],
+  ["299_nosepass.png","코코파스"],
+  ["300_skitty.png","에나비"],["301_delcatty.png","프레미"],
+  ["302_sableye.png","깜까미"],
+  ["303_mawile.png","입치트"],
+  ["304_aron.png","가보리"],["305_lairon.png","갱도라"],["306_aggron.png","보스로라"],
+  ["307_meditite.png","요가랑"],["308_medicham.png","요가램"],
+  ["309_electrike.png","썬더라이"],["310_manectric.png","썬더볼트"],
+  ["311_plusle.png","플러시"],["312_minun.png","마이농"],
+  ["313_volbeat.png","볼비트"],["314_illumise.png","네오비트"],
+  ["315_roselia.png","로젤리아"],
+  ["316_gulpin.png","꼴깍몬"],["317_swalot.png","꿀꺽몬"],
+  ["318_carvanha.png","샤프니아"],["319_sharpedo.png","샤크니아"],
+  ["320_wailmer.png","고래왕자"],["321_wailord.png","고래왕"],
+  ["322_numel.png","둔타"],["323_camerupt.png","폭타"],
+  ["324_torkoal.png","코터스"],
+  ["325_spoink.png","피그점프"],["326_grumpig.png","피그킹"],
+  ["327_spinda.png","얼루기"],
+  ["328_trapinch.png","톱치"],["329_vibrava.png","비브라바"],["330_flygon.png","플라이곤"],
+  ["331_cacnea.png","선인왕"],["332_cacturne.png","밤선인"],
+  ["333_swablu.png","파비코"],["334_altaria.png","파비코리"],
+  ["335_zangoose.png","쟝고"],["336_seviper.png","세비퍼"],
+  ["337_lunatone.png","루나톤"],["338_solrock.png","솔록"],
+  ["339_barboach.png","미꾸리"],["340_whiscash.png","메깅"],
+  ["341_corphish.png","가재군"],["342_crawdaunt.png","가재장군"],
+  ["343_baltoy.png","오뚝군"],["344_claydol.png","점토도리"],
+  ["345_lileep.png","릴리요"],["346_cradily.png","릴리꽃"],
+  ["347_anorith.png","아노딥스"],["348_armaldo.png","아말도"],
+  ["349_feebas.png","빈티나"],["350_milotic.png","밀로틱"],
+  ["351_castform.png","캐스퐁"],
+  ["352_kecleon.png","켈리몬"],
+  ["353_shuppet.png","어둠대신"],["354_banette.png","다크펫"],
+  ["355_duskull.png","해골몽"],["356_dusclops.png","미라몽"],
+  ["357_tropius.png","트로피우스"],
+  ["358_chimecho.png","치렁"],
+  ["359_absol.png","앱솔"],
+  ["360_wynaut.png","마자"],
+  ["361_snorunt.png","눈꼬마"],["362_glalie.png","얼음귀신"],
+  ["363_spheal.png","대굴레오"],["364_sealeo.png","씨레오"],["365_walrein.png","씨카이저"],
+  ["366_clamperl.png","진주몬"],["367_huntail.png","헌테일"],["368_gorebyss.png","분홍장이"],
+  ["369_relicanth.png","시라칸"],
+  ["370_luvdisc.png","사랑동이"],
+  ["371_bagon.png","아공이"],["372_shelgon.png","쉘곤"],["373_salamence.png","보만다"],
+  ["374_beldum.png","메탕"],["375_metang.png","메탕구"],["376_metagross.png","메타그로스"],
+  ["377_regirock.png","레지락"],["378_regice.png","레지아이스"],["379_registeel.png","레지스틸"],
+  ["380_latias.png","라티아스"],["381_latios.png","라티오스"],
+  ["382_kyogre.png","가이오가"],["383_groudon.png","그란돈"],["384_rayquaza.png","레쿠쟈"],
+  ["385_jirachi.png","지라치"],["386_deoxys-normal.png","테오키스"],
+  // --- 4세대 ---
+  ["387_turtwig.png","모부기"],["388_grotle.png","수풀부기"],["389_torterra.png","토대부기"],
+  ["390_chimchar.png","불꽃숭이"],["391_monferno.png","파이숭이"],["392_infernape.png","초염몽"],
+  ["393_piplup.png","팽도리"],["394_prinplup.png","팽태자"],["395_empoleon.png","엠페르트"],
+  ["396_starly.png","찌르꼬"],["397_staravia.png","찌르버드"],["398_staraptor.png","찌르레기"],
+  ["399_bidoof.png","비달"],["400_bibarel.png","비버니"],
+  ["401_kricketot.png","귀뚤뚜기"],["402_kricketune.png","귀뚤톡크"],
+  ["403_shinx.png","꼬링크"],["404_luxio.png","럭시오"],["405_luxray.png","렌트라"],
+  ["406_budew.png","꼬몽울"],["407_roserade.png","로즈레이드"],
+  ["408_cranidos.png","두개도스"],["409_rampardos.png","램펄드"],
+  ["410_shieldon.png","방패톱스"],["411_bastiodon.png","바리톱스"],
+  ["412_burmy.png","도롱충이"],["413_wormadam-plant.png","도롱마담"],["414_mothim.png","나메일"],
+  ["415_combee.png","세꿀버리"],["416_vespiquen.png","비퀸"],
+  ["417_pachirisu.png","파치리스"],
+  ["418_buizel.png","브이젤"],["419_floatzel.png","플로젤"],
+  ["420_cherubi.png","체리버"],["421_cherrim.png","체리꼬"],
+  ["422_shellos.png","깝질무"],["423_gastrodon.png","트리토돈"],
+  ["424_ambipom.png","겟핸보숭"],
+  ["425_drifloon.png","흘림볼"],["426_drifblim.png","둥실라이드"],
+  ["427_buneary.png","이어롤"],["428_lopunny.png","이어롭"],
+  ["429_mismagius.png","무우마직"],
+  ["430_honchkrow.png","돈크로우"],
+  ["431_glameow.png","나옹마"],["432_purugly.png","몬냥이"],
+  ["433_chingling.png","랑딸랑"],
+  ["434_stunky.png","스컹뿡"],["435_skuntank.png","스컹탱크"],
+  ["436_bronzor.png","동미러"],["437_bronzong.png","동탁군"],
+  ["438_bonsly.png","꼬지지"],
+  ["439_mime-jr.png","흉내내"],
+  ["440_happiny.png","핑복"],
+  ["441_chatot.png","페라페"],
+  ["442_spiritomb.png","화강돌"],
+  ["443_gible.png","딥상어동"],["444_gabite.png","한바이트"],["445_garchomp.png","한카리아스"],
+  ["446_munchlax.png","먹고자"],
+  ["447_riolu.png","리오루"],["448_lucario.png","루카리오"],
+  ["449_hippopotas.png","히포포타스"],["450_hippowdon.png","하마돈"],
+  ["451_skorupi.png","스콜피"],["452_drapion.png","드래피온"],
+  ["453_croagunk.png","삐딱구리"],["454_toxicroak.png","독개굴"],
+  ["455_carnivine.png","무스틈니"],
+  ["456_finneon.png","형광어"],["457_lumineon.png","네오라이트"],
+  ["458_mantyke.png","타만타"],
+  ["459_snover.png","눈쓰개"],["460_abomasnow.png","눈설왕"],
+  ["461_weavile.png","포풍이"],
+  ["462_magnezone.png","자포코일"],
+  ["463_lickilicky.png","내룸벨트"],
+  ["464_rhyperior.png","거대코뿌리"],["465_tangrowth.png","덩쿠림보"],
+  ["466_electivire.png","에레키블"],["467_magmortar.png","마그마번"],
+  ["468_togekiss.png","토게키스"],
+  ["469_yanmega.png","메가자리"],
+  ["470_leafeon.png","리피아"],["471_glaceon.png","글레이시아"],
+  ["472_gliscor.png","글라이온"],
+  ["473_mamoswine.png","맘모꾸리"],
+  ["474_porygon-z.png","폴리곤Z"],
+  ["475_gallade.png","엘레이드"],
+  ["476_probopass.png","대코파스"],
+  ["477_dusknoir.png","야느와르몽"],
+  ["478_froslass.png","눈여아"],
+  ["479_rotom.png","로토무"],
+  ["480_uxie.png","유크시"],["481_mesprit.png","엠라이트"],["482_azelf.png","아그놈"],
+  ["483_dialga.png","디아루가"],["484_palkia.png","펄기아"],
+  ["485_heatran.png","히드런"],
+  ["486_regigigas.png","레지기가스"],
+  ["487_giratina-altered.png","기라티나"],
+  ["488_cresselia.png","크레세리아"],
+  ["489_phione.png","피오네"],["490_manaphy.png","마나피"],
+  ["491_darkrai.png","다크라이"],
+  ["492_shaymin-land.png","쉐이미"],
+  ["493_arceus.png","아르세우스"]
+];
+
+// 세대 범위
+const GEN_RANGES = {
+  "1": [1, 151],
+  "2": [152, 251],
+  "3": [252, 386],
+  "4": [387, 493],
+  "all": [1, 493]
+};
+
+// 타입 힌트 (주요 포켓몬만)
+const TYPE_HINTS = {
+  1:"풀/독",2:"풀/독",3:"풀/독",4:"불꽃",5:"불꽃",6:"불꽃/비행",
+  7:"물",8:"물",9:"물",10:"벌레",11:"벌레",12:"벌레/비행",
+  13:"벌레/독",14:"벌레/독",15:"벌레/독",16:"노말/비행",17:"노말/비행",18:"노말/비행",
+  19:"노말",20:"노말",21:"노말/비행",22:"노말/비행",
+  23:"독",24:"독",25:"전기",26:"전기",27:"땅",28:"땅",
+  29:"독",30:"독",31:"독/땅",32:"독",33:"독",34:"독/땅",
+  35:"페어리",36:"페어리",37:"불꽃",38:"불꽃",39:"노말/페어리",40:"노말/페어리",
+  41:"독/비행",42:"독/비행",43:"풀/독",44:"풀/독",45:"풀/독",
+  46:"벌레/풀",47:"벌레/풀",48:"벌레/독",49:"벌레/독",
+  50:"땅",51:"땅",52:"노말",53:"노말",54:"물",55:"물",
+  56:"격투",57:"격투",58:"불꽃",59:"불꽃",60:"물",61:"물",62:"물/격투",
+  63:"에스퍼",64:"에스퍼",65:"에스퍼",66:"격투",67:"격투",68:"격투",
+  69:"풀/독",70:"풀/독",71:"풀/독",72:"물/독",73:"물/독",
+  74:"바위/땅",75:"바위/땅",76:"바위/땅",77:"불꽃",78:"불꽃",
+  79:"물/에스퍼",80:"물/에스퍼",81:"전기/강철",82:"전기/강철",
+  83:"노말/비행",84:"노말/비행",85:"노말/비행",
+  86:"물",87:"물/얼음",88:"독",89:"독",90:"물",91:"물/얼음",
+  92:"고스트/독",93:"고스트/독",94:"고스트/독",95:"바위/땅",
+  96:"에스퍼",97:"에스퍼",98:"물",99:"물",100:"전기",101:"전기",
+  102:"풀/에스퍼",103:"풀/에스퍼",104:"땅",105:"땅",
+  106:"격투",107:"격투",108:"노말",109:"독",110:"독",
+  111:"땅/바위",112:"땅/바위",113:"노말",114:"풀",115:"노말",
+  116:"물",117:"물",118:"물",119:"물",120:"물",121:"물/에스퍼",
+  122:"에스퍼/페어리",123:"벌레/비행",124:"얼음/에스퍼",125:"전기",126:"불꽃",
+  127:"벌레",128:"노말",129:"물",130:"물/비행",131:"물/얼음",132:"노말",
+  133:"노말",134:"물",135:"전기",136:"불꽃",137:"노말",
+  138:"바위/물",139:"바위/물",140:"바위/물",141:"바위/물",142:"바위/비행",
+  143:"노말",144:"얼음/비행",145:"전기/비행",146:"불꽃/비행",
+  147:"드래곤",148:"드래곤",149:"드래곤/비행",150:"에스퍼",151:"에스퍼",
+  // gen 2
+  152:"풀",153:"풀",154:"풀",155:"불꽃",156:"불꽃",157:"불꽃",
+  158:"물",159:"물",160:"물",196:"에스퍼",197:"악",
+  243:"전기",244:"불꽃",245:"물",248:"바위/악",249:"에스퍼/비행",250:"불꽃/비행",
+  // gen 3
+  252:"풀",253:"풀",254:"풀",255:"불꽃",256:"불꽃/격투",257:"불꽃/격투",
+  258:"물",259:"물/땅",260:"물/땅",
+  282:"에스퍼/페어리",373:"드래곤/비행",376:"강철/에스퍼",
+  382:"물",383:"땅",384:"드래곤/비행",
+  // gen 4
+  387:"풀",388:"풀",389:"풀/땅",390:"불꽃",391:"불꽃/격투",392:"불꽃/격투",
+  393:"물",394:"물",395:"물/강철",
+  445:"드래곤/땅",448:"격투/강철",468:"페어리/비행",
+  483:"강철/드래곤",484:"물/드래곤",487:"고스트/드래곤",491:"악",493:"노말"
+};
+
+// ===== 게임 상태 =====
+let currentGen = "all";
+let difficulty = "easy"; // easy: 15초, normal: 10초, hard: 7초
+let currentRound = 0;
+let totalRounds = 10;
+let score = 0;
+let currentAnswer = null;
+let timerInterval = null;
+let timeLeft = 0;
+let answered = false;
+let pokemonPool = [];
+let usedPokemon = new Set();
+
+// 난이도 설정
+const DIFFICULTY_CONFIG = {
+  easy: { time: 15, choices: 4 },
+  normal: { time: 10, choices: 4 },
+  hard: { time: 7, choices: 6 }
+};
+
+// ===== 초기화 =====
+document.querySelectorAll('.gen-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.gen-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    currentGen = btn.dataset.gen;
+  });
+});
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    difficulty = btn.dataset.diff;
+  });
+});
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildPool() {
+  const [min, max] = GEN_RANGES[currentGen];
+  pokemonPool = [];
+  for (let i = min; i <= max; i++) {
+    if (POKEMON_DATA[i]) pokemonPool.push(i);
+  }
+  shuffle(pokemonPool);
+}
+
+function startGame() {
+  score = 0;
+  currentRound = 0;
+  usedPokemon.clear();
+  buildPool();
+  showScreen('game-screen');
+  nextRound();
+}
+
+function goToStart() {
+  showScreen('start-screen');
+}
+
+function nextRound() {
+  currentRound++;
+  if (currentRound > totalRounds) {
+    showResults();
+    return;
+  }
+
+  answered = false;
+  document.getElementById('round-num').textContent = currentRound;
+  document.getElementById('score').textContent = score;
+
+  // 정답 포켓몬 선택
+  let answerIdx;
+  do {
+    if (pokemonPool.length === 0) buildPool();
+    answerIdx = pokemonPool.pop();
+  } while (usedPokemon.has(answerIdx));
+  usedPokemon.add(answerIdx);
+
+  currentAnswer = answerIdx;
+  const [file, nameKr] = POKEMON_DATA[answerIdx];
+
+  // 이미지 설정 (로드 완료 전까지 숨김)
+  const img = document.getElementById('pokemon-img');
+  img.style.visibility = 'hidden';
+  img.className = 'silhouette';
+  img.src = `pokemon_gen4_sprites/${file}`;
+  img.onload = () => { img.style.visibility = 'visible'; };
+
+  // 선택지 생성
+  const config = DIFFICULTY_CONFIG[difficulty];
+  const numChoices = config.choices;
+  const [min, max] = GEN_RANGES[currentGen];
+
+  let choices = [answerIdx];
+  let attempts = 0;
+  while (choices.length < numChoices && attempts < 200) {
+    const randIdx = min + Math.floor(Math.random() * (max - min + 1));
+    if (randIdx > 0 && randIdx <= 493 && POKEMON_DATA[randIdx] && !choices.includes(randIdx)) {
+      choices.push(randIdx);
+    }
+    attempts++;
+  }
+  shuffle(choices);
+
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  if (numChoices === 6) {
+    choicesEl.style.gridTemplateColumns = '1fr 1fr 1fr';
+  } else {
+    choicesEl.style.gridTemplateColumns = '1fr 1fr';
+  }
+
+  choices.forEach(idx => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = POKEMON_DATA[idx][1];
+    btn.addEventListener('click', () => selectAnswer(idx, btn));
+    choicesEl.appendChild(btn);
+  });
+
+  // 피드백 초기화
+  const feedbackText = document.getElementById('feedback-text');
+  feedbackText.className = 'feedback-text';
+  feedbackText.textContent = '';
+  document.getElementById('next-btn').classList.remove('show');
+
+  // 힌트 초기화
+  const hintArea = document.getElementById('hint-area');
+  const typeHint = TYPE_HINTS[answerIdx];
+  if (typeHint) {
+    hintArea.innerHTML = `<button class="hint-btn" onclick="showHint(this, '${typeHint}')">힌트 보기</button>`;
+  } else {
+    hintArea.innerHTML = '';
+  }
+
+  // 타이머 시작
+  startTimer(config.time);
+}
+
+function showHint(btn, type) {
+  btn.outerHTML = `<span class="hint-text">타입: ${type}</span>`;
+}
+
+function startTimer(seconds) {
+  clearInterval(timerInterval);
+  timeLeft = seconds * 10; // 0.1초 단위
+  const total = timeLeft;
+  const bar = document.getElementById('timer-bar');
+  bar.style.width = '100%';
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    bar.style.width = (timeLeft / total * 100) + '%';
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (!answered) timeUp();
+    }
+  }, 100);
+}
+
+function timeUp() {
+  answered = true;
+  revealPokemon(false);
+
+  // 정답 표시
+  document.querySelectorAll('.choice-btn').forEach(btn => {
+    btn.disabled = true;
+    if (btn.textContent === POKEMON_DATA[currentAnswer][1]) {
+      btn.classList.add('correct');
+    } else {
+      btn.classList.add('dim');
+    }
+  });
+
+  const feedbackText = document.getElementById('feedback-text');
+  feedbackText.textContent = `시간 초과! 정답은 ${POKEMON_DATA[currentAnswer][1]}`;
+  feedbackText.className = 'feedback-text wrong-text show';
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function selectAnswer(idx, btn) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  const isCorrect = idx === currentAnswer;
+
+  if (isCorrect) {
+    score++;
+    btn.classList.add('correct');
+    document.getElementById('score').textContent = score;
+  } else {
+    btn.classList.add('wrong');
+  }
+
+  // 다른 버튼 비활성화 & 정답 표시
+  document.querySelectorAll('.choice-btn').forEach(b => {
+    b.disabled = true;
+    if (b !== btn) {
+      if (b.textContent === POKEMON_DATA[currentAnswer][1]) {
+        b.classList.add('correct');
+      } else {
+        b.classList.add('dim');
+      }
+    }
+  });
+
+  revealPokemon(isCorrect);
+
+  const feedbackText = document.getElementById('feedback-text');
+  if (isCorrect) {
+    feedbackText.textContent = `정답! ${POKEMON_DATA[currentAnswer][1]}!`;
+    feedbackText.className = 'feedback-text correct-text show';
+  } else {
+    feedbackText.textContent = `오답! 정답은 ${POKEMON_DATA[currentAnswer][1]}`;
+    feedbackText.className = 'feedback-text wrong-text show';
+  }
+
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function revealPokemon(correct) {
+  const img = document.getElementById('pokemon-img');
+  img.className = 'revealed';
+
+  // 힌트 영역 제거
+  document.getElementById('hint-area').innerHTML = '';
+}
+
+function showResults() {
+  clearInterval(timerInterval);
+  showScreen('result-screen');
+
+  document.getElementById('result-score').textContent = `${score}/${totalRounds}`;
+
+  let msg, detail;
+  const pct = score / totalRounds;
+  if (pct === 1) {
+    msg = "포켓몬 마스터!";
+    detail = "완벽합니다! 모든 포켓몬을 맞혔어요!";
+  } else if (pct >= 0.8) {
+    msg = "대단해요!";
+    detail = "포켓몬 박사가 될 수 있겠어요!";
+  } else if (pct >= 0.6) {
+    msg = "잘했어요!";
+    detail = "조금만 더 연습하면 마스터!";
+  } else if (pct >= 0.4) {
+    msg = "괜찮아요!";
+    detail = "포켓몬을 좀 더 알아볼까요?";
+  } else {
+    msg = "아쉬워요!";
+    detail = "다시 도전해보세요!";
+  }
+
+  document.getElementById('result-message').textContent = msg;
+  document.getElementById('result-detail').textContent = detail;
+}
+</script>
+</body>
+</html>
